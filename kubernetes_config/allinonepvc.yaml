@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: List
+items:
+
+  # ----------------------------- #
+  # 1. static-azurefile PVC
+  # ----------------------------- #
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: static-azurefile
+      namespace: production
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      storageClassName: ocs-storagecluster-ceph-rbd
+      resources:
+        requests:
+          storage: 1Gi
+
+  # ----------------------------- #
+  # 2. templates-azurefile PVC
+  # ----------------------------- #
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: templates-azurefile
+      namespace: production
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      storageClassName: ocs-storagecluster-ceph-rbd
+      resources:
+        requests:
+          storage: 1Gi
+
+  # ----------------------------- #
+  # 3. platformconfig-azurefile PVC
+  # ----------------------------- #
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: platformconfig-azurefile
+      namespace: production
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      storageClassName: ocs-storagecluster-ceph-rbd
+      resources:
+        requests:
+          storage: 1Gi
+
+  # ----------------------------- #
+  # 4. computation-storage PVC
+  # ----------------------------- #
+  - apiVersion: v1
+    kind: PersistentVolumeClaim
+    metadata:
+      name: computation-storage
+      namespace: production
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      storageClassName: ocs-storagecluster-ceph-rbd
+      resources:
+        requests:
+          storage: 2Gi

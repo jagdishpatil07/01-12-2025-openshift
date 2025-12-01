@@ -1,0 +1,53 @@
+Steps to Setup NGINX Ingress Controller on Single-Node OpenShift
+1️⃣ Create a Namespace for Ingress
+oc create ns ingress-nginx
+
+2️⃣ Install the NGINX Ingress Controller
+
+You can use the official YAML for single-node cluster:
+
+kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.8.1/deploy/static/provider/cloud/deploy.yaml -n ingress-nginx
+
+
+This will create:
+
+ingress-nginx-controller Deployment
+
+Service (LoadBalancer / NodePort)
+
+RBAC, ConfigMaps, etc.
+
+3️⃣ Change Service Type for Single-Node
+
+By default, the service is LoadBalancer (works in cloud). On single-node, change it to NodePort:
+
+kubectl -n ingress-nginx edit svc ingress-nginx-controller
+
+
+Change:
+
+spec:
+  type: NodePort
+
+
+Save and exit.
+
+This allows you to access Ingress via <node-ip>:<node-port>.
+
+4️⃣ Verify Controller is Running
+kubectl get pods -n ingress-nginx
+kubectl get svc -n ingress-nginx
+
+
+You should see a pod running and a NodePort service.
+
+5️⃣ Update Ingress Class (Optional)
+
+Get the Ingress class created by NGINX:
+
+kubectl get ingressclass
+
+
+If needed, update your Ingress YAML:
+
+ingressClassName: nginx

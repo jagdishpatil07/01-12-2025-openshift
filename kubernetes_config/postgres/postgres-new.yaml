@@ -1,0 +1,114 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres15-new
+  namespace: production
+  labels:
+    app: postgres15-new
+spec:
+  serviceName: "postgres15-new"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres15-new
+  template:
+    metadata:
+      labels:
+        app: postgres15-new
+    spec:
+      securityContext:
+        fsGroup: 1000670000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: postgres15
+        image: revolutio.azurecr.io/revolutio_kubernetes/postgres:15-bullseye
+        imagePullPolicy: Always
+        args:
+          - "-c"
+          - "shared_buffers=3GB"
+          - "-c"
+          - "work_mem=64MB"
+          - "-c"
+          - "maintenance_work_mem=1GB"
+          - "-c"
+          - "wal_compression=on"
+          - "-c"
+          - "max_wal_size=1GB"
+          - "-c"
+          - "min_wal_size=80MB"
+          - "-c"
+          - "listen_addresses='*'"
+          - "-c"
+          - "max_connections=500"
+          - "-c"
+          - "effective_io_concurrency=100"
+        env:
+          - name: POSTGRES_DB
+            value: mydatabase
+          - name: POSTGRES_USER
+            valueFrom:
+              configMapKeyRef:
+                name: envs-production-postgres-new
+                key: POSTGRES_USER
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: secrets-production-postgres-new
+                key: POSTGRES_PASSWORD
+        ports:
+          - containerPort: 5432
+            name: postgredb
+        resources:
+          requests:
+            cpu: "2"
+            memory: 8Gi
+          limits:
+            cpu: "4"
+            memory: 16Gi
+        volumeMounts:
+          - name: postgresql-data-new
+            mountPath: /var/lib/postgresql/data
+            subPath: postgres
+          - name: postgresql-backups-new
+            mountPath: /backups
+      imagePullSecrets:
+        - name: acr-secret
+      nodeSelector:
+        poolclass: centraldb
+  volumeClaimTemplates:
+  - metadata:
+      name: postgresql-data-new
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: crc-csi-hostpath-provisioner
+      resources:
+        requests:
+          storage: 8Gi
+  - metadata:
+      name: postgresql-backups-new
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: crc-csi-hostpath-provisioner
+      resources:
+        requests:
+          storage: 4Gi
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres15-new
+  namespace: production
+  labels:
+    app: postgres15-new
+spec:
+  type: ClusterIP
+  ports:
+    - name: "postgres"
+      port: 5432
+      targetPort: 5432
+  selector:
+    app: postgres15-new

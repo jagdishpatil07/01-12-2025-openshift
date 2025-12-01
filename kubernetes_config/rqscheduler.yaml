@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    service: rqscheduler
+  namespace: production
+  name: rqscheduler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      service: rqscheduler
+  template:
+    metadata:
+      labels:
+        service: rqscheduler
+    spec:
+      containers:
+      - name: rqscheduler
+        image: revolutio.azurecr.io/revolutio_kubernetes/rqscheduler:latest
+        args:
+          - /app/start
+        ports:
+          - name: rqscheduler
+            containerPort: 8899
+        envFrom:
+          - configMapRef:
+              name: envs-production-web
+        env:
+          - name: REDIS_URL_SCHEDULER
+            value: $(REDIS_URL_SCHEDULER)
+          - name: TZ
+            value: UTC
+        resources:
+          requests:
+            cpu: 0.5
+            memory: 1Gi
+          limits:
+            cpu: 1
+            memory: 2Gi
+        volumeMounts:
+          - name: static-data
+            mountPath: /opt/revolutio/static
+          - name: templates-data
+            mountPath: /opt/revolutio/Core/templates/user_defined_template
+          - name: platformconfig-data
+            mountPath: /opt/revolutio/Platform_Configs
+      restartPolicy: Always
+      volumes:
+        - name: static-data
+          emptyDir: {}
+        - name: templates-data
+          emptyDir: {}
+        - name: platformconfig-data
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: production
+  name: rqscheduler
+  labels:
+    service: rqscheduler
+spec:
+  ports:
+    - name: http
+      port: 8899
+      targetPort: 8899
+  selector:
+    service: rqscheduler

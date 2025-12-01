@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    service: keydb
+  namespace: production
+  name: keydb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      service: keydb
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        service: keydb
+    spec:
+      containers:
+      - name: keydb
+        image: revolutio.azurecr.io/revolutio_kubernetes/keydb:latest
+        resources:
+          requests:
+            cpu: 0.5
+            memory: 2Gi
+          limits:
+            cpu: 1
+            memory: 4Gi
+        command:
+          - sh
+          - -c
+          - keydb-server --requirepass $KEYDB_PASSWORD
+        envFrom:
+          - secretRef:
+              name: secrets-production-redis
+      restartPolicy: Always
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    service: keydb
+  namespace: production
+  name: keydb
+spec:
+  ports:
+  - name: "6379"
+    protocol: TCP
+    port: 6379
+    targetPort: 6379
+  selector:
+    service: keydb

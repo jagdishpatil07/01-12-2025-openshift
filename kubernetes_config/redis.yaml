@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    service: redis
+  namespace: production
+  name: redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      service: redis
+  template:
+    metadata:
+      labels:
+        service: redis
+    spec:
+      containers:
+      - image: revolutio.azurecr.io/revolutio_kubernetes/redis:latest
+        name: redis
+        resources:
+          requests:
+            cpu: 0.5
+            memory: 1Gi
+          limits:
+            cpu: 1
+            memory: 2Gi
+        command:
+          - redis-server
+        args:
+          - "--requirepass"
+          - "$(REDIS_PASSWORD)"
+        env:
+          - name: REDIS_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: secrets-production-redis
+                key: REDIS_PASSWORD
+        volumeMounts:
+          - mountPath: /data
+            name: redis-data
+      restartPolicy: Always
+      volumes:
+        - name: redis-data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    service: redis
+  namespace: production
+  name: redis
+spec:
+  ports:
+    - name: "6379"
+      protocol: TCP
+      port: 6379
+      targetPort: 6379
+  selector:
+    service: redis

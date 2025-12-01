@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: production
+  labels:
+    service: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      service: web
+  template:
+    metadata:
+      labels:
+        service: web
+    spec:
+      containers:
+      - name: web
+        image: revolutio.azurecr.io/revolutio_kubernetes/revolutio:latest
+        args:
+          - /Installation_ref/scripts/start
+
+        ports:
+          - name: uvicorn
+            containerPort: 5000
+
+        envFrom:
+          - configMapRef:
+              name: envs-production-web
+          - configMapRef:
+              name: envs-production-postgres-new
+          - secretRef:
+              name: secrets-production-web
+          - secretRef:
+              name: secrets-production-postgres-new
+
+        env:
+          - name: DATABASE_URL
+            value: postgres://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@$(POSTGRES_HOST):$(POSTGRES_PORT)/$(POSTGRES_DB)
+
+        # ***** REDUCED FOR SINGLE NODE CLUSTER *****
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "512Mi"
+          limits:
+            cpu: "500m"
+            memory: "1Gi"
+
+        volumeMounts:
+          - mountPath: /opt/revolutio/static
+            name: static-azurefile
+          - mountPath: /opt/revolutio/Core/templates/user_defined_template
+            name: templates-azurefile
+          - mountPath: /opt/revolutio/Platform_Configs
+            name: platformconfig-azurefile
+          - mountPath: /opt/revolutio/Core/media
+            name: media-azurefile1
+          - mountPath: /opt/revolutio/Computation_Temp_Storage
+            name: computation-storage-azurefile
+
+        livenessProbe:
+          httpGet:
+            path: /healthy
+            port: uvicorn
+          initialDelaySeconds: 30
+          periodSeconds: 30
+          timeoutSeconds: 5
+
+        readinessProbe:
+          httpGet:
+            path: /readiness
+            port: uvicorn
+          initialDelaySeconds: 20
+          periodSeconds: 20
+          timeoutSeconds: 5
+
+      restartPolicy: Always
+
+      volumes:
+        - name: static-azurefile
+          emptyDir: {}
+
+        - name: templates-azurefile
+          emptyDir: {}
+
+        - name: platformconfig-azurefile
+          emptyDir: {}
+
+        - name: media-azurefile1
+          emptyDir: {}
+
+        - name: computation-storage-azurefile
+          emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: production
+  labels:
+    service: web
+spec:
+  selector:
+    service: web
+  ports:
+    - port: 80
+      targetPort: uvicorn
+      protocol: TCP
+  type: ClusterIP
